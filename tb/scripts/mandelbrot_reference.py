@@ -55,7 +55,7 @@ def load_image(name):
             matrix.append(row)
     return matrix
 
-matrix = load_image("mandelbrot_320_240")
+matrix = load_image("mandelbrot_320_240_64")
 
 print(f"Number of rows = {len(matrix)}; Number of columns = {len(matrix[0])}")
 print(f"Value of pixel (0, 0) = {matrix[0][0]}")
