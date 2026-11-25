@@ -30,3 +30,4 @@ dfx_runtime.txt
 
 # output logs
 *_output.txt
+/tb/outputs

@@ -1,4 +1,5 @@
 from pathlib import Path
+import sys
 
 outputs_folder =  Path(__file__).resolve().parent.parent / "outputs"
 outputs_folder.mkdir(parents=True, exist_ok=True)
@@ -28,7 +29,7 @@ def escape_iterations(px, py, width, height, i_limit):
     return  i, True if escape_value > 4 else False
 
 
-def generate_image (width, height, i_limit = 64):
+def generate_image (width, height, i_limit):
     with open(outputs_folder / f"mandelbrot_{width}_{height}_{i_limit}.txt", "w") as file:
         for j in range(height):
             row = []
@@ -38,25 +39,8 @@ def generate_image (width, height, i_limit = 64):
             file.write(" ".join(row) + "\n")
 
 
-width = 320
-height = 240
+width = int(sys.argv[1])
+height = int(sys.argv[2])
+i_limit = int(sys.argv[3])
 
-generate_image(width, height)
-
-
-def load_image(name):
-    matrix = []
-    with open(outputs_folder / f"{name}.txt", "r") as file:
-        for line in file:
-            values = line.split()
-            row = []
-            for value in values:
-                row.append(int(value))
-            matrix.append(row)
-    return matrix
-
-matrix = load_image("mandelbrot_320_240_64")
-
-print(f"Number of rows = {len(matrix)}; Number of columns = {len(matrix[0])}")
-print(f"Value of pixel (0, 0) = {matrix[0][0]}")
-print(f"Value of pixel (160, 120) = {matrix[120][160]}")
+generate_image(width, height, i_limit)
