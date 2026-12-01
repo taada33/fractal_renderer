@@ -21,7 +21,7 @@ class FixedPointValue:
         self.value = value
 
     def __str__(self):
-        return f"{self.value / (2 ** self.format.N)}"
+        return str(self.value)
     
     def __mul__(self, other):
         return FixedPointValue(self.value * other.value, FixedPointFormat(self.format.M + other.format.M, self.format.N + other.format.N, self.format.signed and other.format.signed))
@@ -66,30 +66,6 @@ class FixedPointValue:
                     value = value
         return FixedPointValue(value, FixedPointFormat(M, N))
 
-
-#M, N, width, height, i_limit as inputs
-#mandelbrot_fixed M N width height i_limit
-M = int(sys.argv[1])
-N = int(sys.argv[2])
-width = int(sys.argv[3])
-height = int(sys.argv[4])
-i_limit = int(sys.argv[5])
-
-Q_Delta = FixedPointFormat(0, 32, False) # QMN size for xdelta, ydelta
-
-Q_Pixel_x = FixedPointFormat(math.ceil(math.log2(width)), 0, False) # px size
-Q_Pixel_y = FixedPointFormat(math.ceil(math.log2(height)), 0, False) #py size
-
-Q_ABconstant = FixedPointFormat(2, 32) #QMN size for constant in a, b equations
-Q_Complex = FixedPointFormat(2, N) # QMN size for a, b
-
-q_Yconstant = FixedPointFormat(3,0, True)
-Q_Coord_x = FixedPointFormat(math.ceil(math.log2(width)) + 2, 24)
-Q_Coord_y = FixedPointFormat(math.ceil(math.log2(height)) + 2, 24)
-
-QM_N = FixedPointFormat(M, N) # QMN size for x, y
-Q2M_2N = FixedPointFormat(2 * M, 2 * N) # QMN size for x^2, y^2, xy
-
 def pixel_to_complex(px, py, width, height):
     xdelta = Q_Delta(3 / width)
     ydelta = Q_Delta(2.25 / height)
@@ -101,6 +77,9 @@ def pixel_to_complex(px, py, width, height):
     b = (Q_ABconstant(1.125) - py * ydelta).convert(2, N)
     return a, b
 
+def mandelbrot_iteration(x, y, a, b):
+    x, y = (x * x - y * y + a.convert(2, 2 * N)).convert(M, N), (q_Yconstant(2) * x * y + b.convert(2, 2 * N)).convert(M, N)
+    return x, y, x * x + y * y
 
 def escape_iterations(px, py, width, height, i_limit):
     a, b = pixel_to_complex(px, py, width, height)
@@ -113,10 +92,10 @@ def escape_iterations(px, py, width, height, i_limit):
     i = 0
 
     while i < i_limit and escape_value <= 4:
-        x, y = (x * x - y * y + a.convert(2, 2 * N)).convert(M, N), (q_Yconstant(2) * x * y + b.convert(2, 2 * N)).convert(M, N)
-        escape_value = x * x + y * y
+        x, y, escape_value = mandelbrot_iteration(x, y, a, b)
         i += 1
     return  i, True if escape_value > 4 else False
+
 
 
 def generate_image (width, height, M, N, i_limit):
@@ -128,6 +107,53 @@ def generate_image (width, height, M, N, i_limit):
                 row.append(str(iterations))
             file.write(" ".join(row) + "\n")
 
-generate_image(width, height, M, N, i_limit)
+def pixel_trace(px, py):
+    with open(outputs_folder / f"mandelbrot_fixed_pixel_{width}_{height}_M={M}_N={N}_{i_limit}_px{px}_py{py}.txt", "w") as file:
+        a, b = pixel_to_complex(px, py, width, height)
+
+        x = QM_N(0)
+        y = QM_N(0)
+        escape_value = Q2M_2N(0)
+        i = 0
+
+        file.write(f"Pixel: ({px}, {py})" + "\n")
+        file.write(f"Format: Q{M}.{N}" + "\n")
+        file.write(f"a: {a}" + "\n")
+        file.write(f"b: {b}" + "\n")
+        file.write(f"Iteration    x         y" + "\n")
+        file.write(f"{i}    {x}         {y}" + "\n")
+
+        while i < i_limit and escape_value <= 4:
+            x, y, escape_value = mandelbrot_iteration(x, y, a, b)
+            i += 1
+            file.write(f"{i}    {x}         {y}" + "\n")
+
+
+#M, N, width, height, i_limit, (tracing, px and py) as inputs
+#mandelbrot_fixed M N width height i_limit -trace px py
+M = int(sys.argv[1])
+N = int(sys.argv[2])
+width = int(sys.argv[3])
+height = int(sys.argv[4])
+i_limit = int(sys.argv[5])
+pixel_tracing = "-trace" in sys.argv
+pixelX = int(sys.argv[7]) if pixel_tracing else None
+pixelY = int(sys.argv[8]) if pixel_tracing else None
+
+Q_Delta = FixedPointFormat(0, 32, False) # QMN size for xdelta, ydelta
+
+Q_Pixel_x = FixedPointFormat(math.ceil(math.log2(width)), 0, False) # px size
+Q_Pixel_y = FixedPointFormat(math.ceil(math.log2(height)), 0, False) # py size
+
+Q_ABconstant = FixedPointFormat(2, 32) #QMN size for constant in a, b equations
+q_Yconstant = FixedPointFormat(3,0, True)
+
+QM_N = FixedPointFormat(M, N) # QMN size for x, y
+Q2M_2N = FixedPointFormat(2 * M, 2 * N) # QMN size for x^2, y^2, xy
+
+if(pixel_tracing):
+    pixel_trace(pixelX, pixelY)
+else:
+    generate_image(width, height, M, N, i_limit)
 
 
