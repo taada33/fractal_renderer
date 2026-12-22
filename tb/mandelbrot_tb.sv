@@ -1,10 +1,17 @@
 module mandelbrot_tb #(
     parameter int M = 4,
-    parameter int N = 14,
+    parameter int N = 30,
     parameter bit COMBINATIONAL = 1,
-    parameter int IMAGE_WIDTH = 320,
-    parameter int IMAGE_HEIGHT = 240
+    parameter int IMAGE_WIDTH = 512,
+    parameter int IMAGE_HEIGHT = 384
 );
+
+    import "DPI-C" function int python_pixel(
+        input int px,
+        input int py,
+        output longint signed x[],
+        output longint signed y[]
+    );
 
     logic clk = 1'b0;
     logic rst;
@@ -87,10 +94,16 @@ module mandelbrot_tb #(
         end
     endtask
 
+    longint signed expected_x[0:64];
+    longint signed expected_y[0:64];
+    int count;
 
     initial begin
-        pixel_test(114, 94);
-        pixel_test(160, 120);
+        count = python_pixel(100,75, expected_x, expected_y);
+
+        $display("C returned: %0d", count);
+        // pixel_test(114, 94);
+        // pixel_test(160, 120);
         $finish;
     end
 

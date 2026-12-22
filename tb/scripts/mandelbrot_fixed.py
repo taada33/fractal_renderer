@@ -116,17 +116,11 @@ def pixel_trace(px, py):
         escape_value = Q2M_2N(0)
         i = 0
 
-        file.write(f"Pixel: ({px}, {py})" + "\n")
-        file.write(f"Format: Q{M}.{N}" + "\n")
-        file.write(f"a: {a}" + "\n")
-        file.write(f"b: {b}" + "\n")
-        file.write(f"Iteration    x         y" + "\n")
-        file.write(f"{i}    {x}         {y}" + "\n")
-
+        file.write(f"{x} {y}" + "\n")
         while i < i_limit and escape_value <= 4:
             x, y, escape_value = mandelbrot_iteration(x, y, a, b)
             i += 1
-            file.write(f"{i}    {x}         {y}" + "\n")
+            file.write(f"{x} {y}" + "\n")
 
 
 #M, N, width, height, i_limit, (tracing, px and py) as inputs
