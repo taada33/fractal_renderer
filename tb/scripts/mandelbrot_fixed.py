@@ -2,9 +2,6 @@ import math
 import sys
 from pathlib import Path
 
-outputs_folder =  Path(__file__).resolve().parent.parent / "outputs"
-outputs_folder.mkdir(parents=True, exist_ok=True)
-
 class FixedPointFormat:
     def __init__(self, M, N, signed = True):
         # M integer bits, N fractional bits
@@ -125,29 +122,31 @@ def pixel_trace(px, py):
 
 #M, N, width, height, i_limit, (tracing, px and py) as inputs
 #mandelbrot_fixed M N width height i_limit -trace px py
-M = int(sys.argv[1])
-N = int(sys.argv[2])
-width = int(sys.argv[3])
-height = int(sys.argv[4])
-i_limit = int(sys.argv[5])
-pixel_tracing = "-trace" in sys.argv
-pixelX = int(sys.argv[7]) if pixel_tracing else None
-pixelY = int(sys.argv[8]) if pixel_tracing else None
 
-Q_Delta = FixedPointFormat(0, 32, False) # QMN size for xdelta, ydelta
+if __name__ == "__main__":
+    outputs_folder =  Path(__file__).resolve().parent.parent / "outputs"
+    outputs_folder.mkdir(parents=True, exist_ok=True)
+    M = int(sys.argv[1])
+    N = int(sys.argv[2])
+    width = int(sys.argv[3])
+    height = int(sys.argv[4])
+    i_limit = int(sys.argv[5])
+    pixel_tracing = "-trace" in sys.argv
+    pixelX = int(sys.argv[7]) if pixel_tracing else None
+    pixelY = int(sys.argv[8]) if pixel_tracing else None
 
-Q_Pixel_x = FixedPointFormat(math.ceil(math.log2(width)), 0, False) # px size
-Q_Pixel_y = FixedPointFormat(math.ceil(math.log2(height)), 0, False) # py size
+    Q_Delta = FixedPointFormat(0, 32, False) # QMN size for xdelta, ydelta
 
-Q_ABconstant = FixedPointFormat(2, 32) #QMN size for constant in a, b equations
-q_Yconstant = FixedPointFormat(3,0, True)
+    Q_Pixel_x = FixedPointFormat(math.ceil(math.log2(width)), 0, False) # px size
+    Q_Pixel_y = FixedPointFormat(math.ceil(math.log2(height)), 0, False) # py size
 
-QM_N = FixedPointFormat(M, N) # QMN size for x, y
-Q2M_2N = FixedPointFormat(2 * M, 2 * N) # QMN size for x^2, y^2, xy
+    Q_ABconstant = FixedPointFormat(2, 32) #QMN size for constant in a, b equations
+    q_Yconstant = FixedPointFormat(3,0, True)
 
-if(pixel_tracing):
-    pixel_trace(pixelX, pixelY)
-else:
-    generate_image(width, height, M, N, i_limit)
+    QM_N = FixedPointFormat(M, N) # QMN size for x, y
+    Q2M_2N = FixedPointFormat(2 * M, 2 * N) # QMN size for x^2, y^2, xy
 
-
+    if(pixel_tracing):
+        pixel_trace(pixelX, pixelY)
+    else:
+        generate_image(width, height, M, N, i_limit)

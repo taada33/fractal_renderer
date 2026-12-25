@@ -3,12 +3,18 @@ module mandelbrot_tb #(
     parameter int N = 30,
     parameter bit COMBINATIONAL = 1,
     parameter int IMAGE_WIDTH = 512,
-    parameter int IMAGE_HEIGHT = 384
+    parameter int IMAGE_HEIGHT = 384,
+    parameter int I_LIMIT = 64
 );
 
     import "DPI-C" function int python_pixel(
         input int px,
         input int py,
+        input int width,
+        input int height,
+        input int M,
+        input int N,
+        input int i_limit,
         output longint signed x[],
         output longint signed y[]
     );
@@ -99,7 +105,7 @@ module mandelbrot_tb #(
     int count;
 
     initial begin
-        count = python_pixel(100,75, expected_x, expected_y);
+        count = python_pixel(100, 75, IMAGE_WIDTH, IMAGE_HEIGHT, M, N, I_LIMIT, expected_x, expected_y);
 
         $display("C returned: %0d", count);
         // pixel_test(114, 94);
