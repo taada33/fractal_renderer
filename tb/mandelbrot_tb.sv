@@ -18,7 +18,7 @@ module mandelbrot_tb #(
         output longint signed x[],
         output longint signed y[]
     );
-
+    
     logic clk = 1'b0;
     logic rst;
 
@@ -43,73 +43,67 @@ module mandelbrot_tb #(
         .escape_detect(escape_detect)
     );
 
-    function automatic real absvalue(input real value);
-        return value > 0.0 ? value : -value;
-    endfunction
-
-    task automatic check_value(input string name,input real inst_value, input real test_value);
-        assert(absvalue(inst_value - test_value) < 1.0/(2.0 ** N))
-            $display("%s calculated correctly as: %f", name, inst_value);
+    task automatic check_value(input string name,input longint signed inst_value, input longint signed test_value);
+        assert(inst_value === test_value)
+            // $display("%s calculated correctly as: %d", name, inst_value);
             else
-            $error("INCORRECT. %s_inst = %f; %s =%f", name, inst_value, name, test_value);       
+            $fatal( 1, "INCORRECT. %s_inst = %d; %s =%d", name, inst_value, name, test_value);       
     endtask
 
     task automatic pixel_test(input [$clog2(IMAGE_WIDTH)-1:0] px_test, input [$clog2(IMAGE_HEIGHT)-1:0] py_test);
         logic [31:0] counter;
-        real x;
-        real y;
-        real a;
-        real b;
-        real x_next;
-        real y_next;
+        
+        longint signed expected_x[0:I_LIMIT];
+        longint signed expected_y[0:I_LIMIT];
+        
+        int expected_iterations;
+        expected_iterations = python_pixel(px_test, py_test, IMAGE_WIDTH, IMAGE_HEIGHT, M, N, I_LIMIT, expected_x, expected_y);
 
-        x = 0;
-        y = 0;
-        a = -2 + px_test*(3.0/IMAGE_WIDTH);
-        b = 1.125 - py_test*(2.25/IMAGE_HEIGHT);
-
-        //setup
-        px = px_test;
-        py = py_test;
-        rst = 1; @(negedge clk); rst = 0;
-        counter = 0;
-
-        check_value("a",$itor(mandelbrot_inst.a)/(2.0 ** N), a);
-        check_value("b",$itor(mandelbrot_inst.b)/(2.0 ** N), b);
-
-        while(escape_detect == 1'b0 && counter < 64) begin
-            $display("ITERATION %d", counter);
-
-            x_next = x**2 - y**2 + a;
-            y_next = 2*x*y + b;
-            x = x_next;
-            y = y_next;
-
-            @(negedge clk);
-
-            check_value("x",$itor(mandelbrot_inst.x)/(2.0 ** N), x);
-            check_value("y",$itor(mandelbrot_inst.y)/(2.0 ** N), y);
-
-            counter++;
-        end
-
-        if(counter == 64 && escape_detect == 1'b0) begin
-            $display("Pixel reached maximum iteration limit.");
+        if(expected_iterations == -1) begin
+            $fatal(1, "C DPI failed.");
         end else begin
-            $display("Pixel escapes after %d iterations", counter);
-        end
+            //do pixel test
+            //setup
+            px = px_test;
+            py = py_test;
+            rst = 1; @(negedge clk); rst = 0;
+            counter = 0;
+
+            // $display("ITERATION %d", counter);
+            check_value("x",mandelbrot_inst.x, expected_x[counter]);
+            check_value("y",mandelbrot_inst.y, expected_y[counter]);
+
+            while(escape_detect == 1'b0 && counter < expected_iterations) begin
+                @(negedge clk);
+                counter++;
+                // $display("ITERATION %d", counter);
+                check_value("x",mandelbrot_inst.x, expected_x[counter]);
+                check_value("y",mandelbrot_inst.y, expected_y[counter]);
+            end
+
+            if(counter != expected_iterations) begin
+                $fatal( 1, "Pixel (%d, %d) Iterations mismatch between predicted and RTL.", px_test, py_test);
+            end
+
+            if(escape_detect == 1'b0 && expected_iterations < I_LIMIT) begin
+                $fatal(1, "Pixel (%d, %d) RTL did not escape as predicted.", px_test, py_test);
+            end
+
+            if(counter == I_LIMIT && escape_detect == 1'b0) begin
+                // $display("Pixel reached maximum iteration limit.");
+            end else begin
+                // $display("Pixel (%d, %d) escapes after %d iterations", px_test, py_test, counter);
+            end
+        end        
     endtask
 
-    longint signed expected_x[0:64];
-    longint signed expected_y[0:64];
-    int count;
 
     initial begin
-        count = python_pixel(100, 75, IMAGE_WIDTH, IMAGE_HEIGHT, M, N, I_LIMIT, expected_x, expected_y);
-
-        $display("C returned: %0d", count);
-        // pixel_test(114, 94);
-        // pixel_test(160, 120);
+        for(int i = 0; i <IMAGE_WIDTH; i++) begin
+            for(int j = 0; j < IMAGE_HEIGHT; j++) begin
+                pixel_test(i,j);
+            end
+        end
         $finish;
     end
 

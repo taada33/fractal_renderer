@@ -31,3 +31,7 @@ dfx_runtime.txt
 # output logs
 *_output.txt
 /tb/outputs
+
+/obj_dir/
+__pycache__/
+*.pyc

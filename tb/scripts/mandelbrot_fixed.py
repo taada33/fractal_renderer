@@ -63,7 +63,15 @@ class FixedPointValue:
                     value = value
         return FixedPointValue(value, FixedPointFormat(M, N))
 
-def pixel_to_complex(px, py, width, height):
+def pixel_to_complex(px, py, width, height, N):
+    Q_Delta = FixedPointFormat(0, 32, False) # QMN size for xdelta, ydelta
+
+    Q_Pixel_x = FixedPointFormat(math.ceil(math.log2(width)), 0, False) # px size
+    Q_Pixel_y = FixedPointFormat(math.ceil(math.log2(height)), 0, False) # py size
+
+    Q_ABconstant = FixedPointFormat(2, 32) #QMN size for constant in a, b equations
+
+
     xdelta = Q_Delta(3 / width)
     ydelta = Q_Delta(2.25 / height)
 
@@ -74,12 +82,13 @@ def pixel_to_complex(px, py, width, height):
     b = (Q_ABconstant(1.125) - py * ydelta).convert(2, N)
     return a, b
 
-def mandelbrot_iteration(x, y, a, b):
+def mandelbrot_iteration(x, y, a, b, M, N):
+    q_Yconstant = FixedPointFormat(3,0, True)
     x, y = (x * x - y * y + a.convert(2, 2 * N)).convert(M, N), (q_Yconstant(2) * x * y + b.convert(2, 2 * N)).convert(M, N)
     return x, y, x * x + y * y
 
 def escape_iterations(px, py, width, height, i_limit):
-    a, b = pixel_to_complex(px, py, width, height)
+    a, b = pixel_to_complex(px, py, width, height, N)
 
     x = QM_N(0)
     y = QM_N(0)
@@ -89,7 +98,7 @@ def escape_iterations(px, py, width, height, i_limit):
     i = 0
 
     while i < i_limit and escape_value <= 4:
-        x, y, escape_value = mandelbrot_iteration(x, y, a, b)
+        x, y, escape_value = mandelbrot_iteration(x, y, a, b, M, N)
         i += 1
     return  i, True if escape_value > 4 else False
 
@@ -106,7 +115,7 @@ def generate_image (width, height, M, N, i_limit):
 
 def pixel_trace(px, py):
     with open(outputs_folder / f"mandelbrot_fixed_pixel_{width}_{height}_M={M}_N={N}_{i_limit}_px{px}_py{py}.txt", "w") as file:
-        a, b = pixel_to_complex(px, py, width, height)
+        a, b = pixel_to_complex(px, py, width, height, N)
 
         x = QM_N(0)
         y = QM_N(0)
@@ -115,15 +124,42 @@ def pixel_trace(px, py):
 
         file.write(f"{x} {y}" + "\n")
         while i < i_limit and escape_value <= 4:
-            x, y, escape_value = mandelbrot_iteration(x, y, a, b)
+            x, y, escape_value = mandelbrot_iteration(x, y, a, b, M, N)
             i += 1
             file.write(f"{x} {y}" + "\n")
 
+def pixel_trace_function(px, py, width, height, M, N, i_limit):
+    xtrace = []
+    ytrace = []
 
-#M, N, width, height, i_limit, (tracing, px and py) as inputs
-#mandelbrot_fixed M N width height i_limit -trace px py
+    a, b = pixel_to_complex(px, py, width, height, N)
 
-if __name__ == "__main__":
+    QM_N = FixedPointFormat(M, N) # QMN size for x, y
+    Q2M_2N = FixedPointFormat(2 * M, 2 * N) # QMN size for x^2, y^2, xy
+
+
+    x = QM_N(0)
+    y = QM_N(0)
+    escape_value = Q2M_2N(0)
+    
+    i = 0
+    xtrace.append(x.value)
+    ytrace.append(y.value)
+    
+    while i < i_limit and escape_value <= 4:
+        x, y, escape_value = mandelbrot_iteration(x, y, a, b, M, N)
+        xtrace.append(x.value)
+        ytrace.append(y.value)
+        i += 1
+    
+    return [xtrace, ytrace]
+
+
+
+if __name__ == "__main__":    
+    #M, N, width, height, i_limit, (tracing, px and py) as inputs
+    #mandelbrot_fixed M N width height i_limit -trace px py
+
     outputs_folder =  Path(__file__).resolve().parent.parent / "outputs"
     outputs_folder.mkdir(parents=True, exist_ok=True)
     M = int(sys.argv[1])

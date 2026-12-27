@@ -18,8 +18,8 @@ module mandelbrot #(
 );
     localparam BIT_WIDTH = M + N;
 
-    localparam [23:0] xDELTA = {2'b11,{24{1'b0}}}/IMAGE_WIDTH; //fractionally extend 3 (2'b11) by 24 0s; division is done with 32bit int. Q 0.24 is preserved
-    localparam [23:0] yDELTA = {4'b1001,{22{1'b0}}}/IMAGE_HEIGHT; //fractionally extend 2.25 (4'b1001) by 22 0s; division is done with 32bit int. Q 0.24 is preserved
+    localparam [31:0] xDELTA = {2'b11,{32{1'b0}}}/IMAGE_WIDTH; //fractionally extend 3 (2'b11) by 24 0s; division is done with 32bit int. Q 0.24 is preserved
+    localparam [31:0] yDELTA = {4'b1001,{30{1'b0}}}/IMAGE_HEIGHT; //fractionally extend 2.25 (4'b1001) by 22 0s; division is done with 32bit int. Q 0.24 is preserved
 
     logic signed [BIT_WIDTH-1:0] x; // Q 4.14 or M.N
     logic signed [BIT_WIDTH-1:0] y; // Q 4.14 or M.N
@@ -43,8 +43,8 @@ module mandelbrot #(
             x_next <= '0;
             y_next <= '0;
 
-            a <= ({{$clog2(IMAGE_WIDTH){1'b1}},2'b10,{24{1'b0}}} + px*xDELTA) >> (24 - N); // px*xdeltaSIZE = $clog2(image_width)+24; constantSIZE = $clog2(image_width)+24+2;
-            b <= ({{$clog2(IMAGE_HEIGHT){1'b0}},4'b1001,{21{1'b0}}} - py*yDELTA) >> (24 - N);
+            a <= ({{$clog2(IMAGE_WIDTH){1'b1}},2'b10,{32{1'b0}}} + px*xDELTA) >> (32 - N); // px*xdeltaSIZE = $clog2(image_width)+32; constantSIZE = $clog2(image_width)+32+2;
+            b <= ({{$clog2(IMAGE_HEIGHT){1'b0}},4'b1001,{29{1'b0}}} - py*yDELTA) >> (32 - N);
 
         end else if(~escape_detect) begin
             x_next <= x2 - y2 + {{2*M-2{a[2+N-1]}},a,{N{1'b0}}}; //sign extend a with 6 bits (or 2M-2), add 14 0's (or N 0s) to end to match x2 and y2 width

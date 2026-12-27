@@ -22,6 +22,8 @@ fi
 # verilator
 verilator --binary --top-module ${tbname} tb/${tbname}.sv tb/scripts/${dpiname}.c rtl/*.sv -Wno-fatal -CFLAGS "$(python3-config --includes)" \
 -LDFLAGS "$(python3-config --embed --ldflags)" 2>&1 && "./obj_dir/V${tbname}"
+
+
 # vivado
 # if [ -f tb/scripts/${dpiname}.c ]; then
 #     xsc.bat tb/scripts/${dpiname}.c -compile -gcc_compile_options "-I${LOCALAPPDATA//\\//}/Programs/Python/Python310/include" || { echo "Error: Compiliation failed" >&2; exit 1; }
