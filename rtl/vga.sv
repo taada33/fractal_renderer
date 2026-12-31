@@ -41,7 +41,7 @@ module vga #(
         end else if(counter_x == '0 && counter_y == '0 && frame_ready) begin
             drawing <= 1'b1;
             //draw pixel (0,0)
-            case(screen[counter_x >> 1][counter_y >> 1]) inside
+            case(screen[counter_x[$clog2(IMAGE_WIDTH):1]][counter_y[$clog2(IMAGE_HEIGHT):1]]) inside
                 [1:3]: begin vga_r <= 0; vga_g <= 1; vga_b <= 6; end //Deep blue
                 [4:7]: begin vga_r <= 1; vga_g <= 4; vga_b <= 13; end //Blue
                 [8:15]: begin vga_r <= 2; vga_g <= 13; vga_b <= 15; end //Cyan
@@ -59,7 +59,7 @@ module vga #(
                 vga_b <= 0;
             end else begin
                 //draw each pixel
-                case(screen[counter_x >> 1][counter_y >> 1]) inside
+                case(screen[counter_x[$clog2(IMAGE_WIDTH):1]][counter_y[$clog2(IMAGE_HEIGHT):1]]) inside
                     [1:3]: begin vga_r <= 0; vga_g <= 1; vga_b <= 6; end //Deep blue
                     [4:7]: begin vga_r <= 1; vga_g <= 4; vga_b <= 13; end //Blue
                     [8:15]: begin vga_r <= 2; vga_g <= 13; vga_b <= 15; end //Cyan
